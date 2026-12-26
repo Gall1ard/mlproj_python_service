@@ -41,11 +41,14 @@ def install_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(StarletteHTTPException)
     async def _http_error(request: Request, exc: StarletteHTTPException) -> Response:
-        # Запасной путь: основные 404/405 отдаёт GuardMiddleware ещё до роутера.
         if exc.status_code == 404:
             status, code, headers = 404, "not_found", None
         elif exc.status_code == 405:
             status, code, headers = 405, "method_not_allowed", {"Allow": "POST"}
+        elif exc.status_code == 413:
+            status, code, headers = 413, "payload_too_large", None
+        elif exc.status_code == 503:  # тело не получено вовремя
+            status, code, headers = 503, "inference_timeout", RETRY_AFTER
         elif exc.status_code == 400:
             status, code, headers = 400, "invalid_multipart", None
         else:

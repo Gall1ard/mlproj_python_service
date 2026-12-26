@@ -49,6 +49,8 @@ class Config:
     emb_model_path: Path
     emb_inference_to_sec: int
     emb_max_concur_reqs: int
+    emb_body_to_sec: int = 30
+    emb_enable_docs: bool = False
 
     def __getitem__(self, key: str) -> Any:
         try:
@@ -106,6 +108,20 @@ def _env_model_path() -> Path:
     return path
 
 
+def _env_body_timeout() -> int:
+    name = "EMBEDDINGS_BODY_TIMEOUT_SECONDS"
+    if not (os.getenv(name) or "").strip():
+        return 30
+    return _env_int(name, InvalidTimeoutDurationError, TIMEOUT_RANGE)
+
+
+def _env_enable_docs() -> bool:
+    raw = (os.getenv("EMBEDDINGS_ENABLE_DOCS") or "").strip()
+    if raw not in ("", "0", "1"):
+        raise InvalidConfigError("EMBEDDINGS_ENABLE_DOCS: ожидалось 0 или 1")
+    return raw == "1"
+
+
 def load_config() -> Config:
 
     errors: list[InvalidConfigError] = []
@@ -126,6 +142,8 @@ def load_config() -> Config:
                       InvalidTimeoutDurationError, TIMEOUT_RANGE)
     max_reqs = collect(_env_int, "EMBEDDINGS_MAX_CONCURRENT_REQUESTS",
                        InvalidConcurrentRequestsNumberError, CONCURRENCY_RANGE)
+    body_timeout = collect(_env_body_timeout)
+    enable_docs = collect(_env_enable_docs)
 
     if errors:
         raise ExceptionGroup("Ошибки валидации конфигурации", errors)
@@ -137,4 +155,6 @@ def load_config() -> Config:
         emb_model_path=model_path,
         emb_inference_to_sec=timeout,
         emb_max_concur_reqs=max_reqs,
+        emb_body_to_sec=body_timeout,
+        emb_enable_docs=enable_docs,
     )

@@ -16,6 +16,8 @@ services:
       EMBEDDINGS_MODEL_PATH: "/models/pet_reid_resnet50.pth"
       EMBEDDINGS_INFERENCE_TIMEOUT_SECONDS: "25"
       EMBEDDINGS_MAX_CONCURRENT_REQUESTS: "1"
+      EMBEDDINGS_BODY_TIMEOUT_SECONDS: "30"
+      EMBEDDINGS_ENABLE_DOCS: "${EMBEDDINGS_ENABLE_DOCS:-0}"
 
     volumes:
       - ./model/pet_reid_resnet50.pth:/models/pet_reid_resnet50.pth:ro
