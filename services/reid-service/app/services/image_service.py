@@ -33,7 +33,7 @@ def decode(file, mime: str) -> Image.Image:
             raise AppError(415, "unsupported_media_type") # Нет в списке допустимых форматов
         if format not in ALLOWED_MIMES[mime]:
             raise AppError(422, "invalid_image")          # MIME и содержимое не совпадают
-        if getattr(img, "n_images", 1) != 1:
+        if getattr(img, "n_frames", 1) != 1:
             raise AppError(422, "invalid_image")          # Несколько кадров, а не единичное изображение
 
         width, height = img.size

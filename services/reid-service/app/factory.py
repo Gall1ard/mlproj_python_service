@@ -4,10 +4,10 @@ from __future__ import annotations
 import asyncio
 import secrets
 from contextlib import asynccontextmanager
-from typing import Any
+from typing import Annotated, Any
 
 import torch
-from fastapi import FastAPI, Request, UploadFile
+from fastapi import FastAPI, File, Form, Request, UploadFile
 from PIL import Image
 from starlette.responses import JSONResponse, Response
 
@@ -60,9 +60,14 @@ def create_app(config: Config | None = None, embedder: Any | None = None) -> Fas
         finally:
             app.state.ready = False
 
-    app = FastAPI(title="Pet re-identification embeddings service", docs_url=None,
-                  redoc_url=None, openapi_url=None, redirect_slashes=False,
-                  lifespan=lifespan)
+    app = FastAPI(
+        title="Pet re-identification embeddings service",
+        docs_url="/docs",
+        redoc_url="/redoc",
+        openapi_url="/openapi.json",
+        redirect_slashes=False,
+        lifespan=lifespan,
+    )
     app.state.ready = False
     install_error_handlers(app)
 
@@ -82,21 +87,15 @@ def create_app(config: Config | None = None, embedder: Any | None = None) -> Fas
         return JSONResponse({"status": "ready"})
 
     @app.post("/v1/embeddings")
-    async def create_embedding(request: Request) -> Response:
+    async def create_embedding(
+        request: Request,
+        file: Annotated[UploadFile, File(description="JPEG, PNG or WebP image")],
+        model_name: Annotated[str | None, Form()] = None,
+    ) -> Response:
         if not request.app.state.ready:
             raise AppError(503, "model_unavailable", RETRY_AFTER)
-        try:
-            form = await request.form()
-            file = form.get("file")
-            model_name = form.get("model_name")
-        except Exception:
-            raise AppError(400, "invalid_multipart") from None
-        if not isinstance(file, UploadFile):
-            raise AppError(422, "invalid_fields")
-        if model_name is not None and not isinstance(model_name, str):
-            raise AppError(422, "invalid_fields")
         if model_name is not None and model_name != config.emb_model_name:
-            raise AppError(422, "invalid_model_name")
+            raise AppError(422, f"invalid_model_name")
         if file.content_type not in ALLOWED_MIMES:
             raise AppError(415, "unsupported_media_type")
         semaphore: asyncio.Semaphore = request.app.state.semaphore
