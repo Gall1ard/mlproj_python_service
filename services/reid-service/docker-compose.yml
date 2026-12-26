@@ -1,0 +1,23 @@
+services:
+  reid-service:
+    build:
+      context: .
+      dockerfile: Dockerfile
+
+    container_name: reid-service
+
+    ports:
+      - "8001:8001"
+
+    environment:
+      EMBEDDINGS_SERVICE_TOKEN: "${EMBEDDINGS_SERVICE_TOKEN:-}"
+      EMBEDDINGS_MODEL_NAME: "pet-reid-resnet50"
+      EMBEDDINGS_DIMENSION: "512"
+      EMBEDDINGS_MODEL_PATH: "/models/pet_reid_resnet50.pth"
+      EMBEDDINGS_INFERENCE_TIMEOUT_SECONDS: "25"
+      EMBEDDINGS_MAX_CONCURRENT_REQUESTS: "1"
+
+    volumes:
+      - ./model/pet_reid_resnet50.pth:/models/pet_reid_resnet50.pth:ro
+
+    restart: unless-stopped

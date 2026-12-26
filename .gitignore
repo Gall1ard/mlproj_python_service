@@ -159,6 +159,15 @@ ENV/
 env.bak/
 venv.bak/
 
+# Local machine-learning checkpoints. Keep them outside Git or provide them
+# through a private artifact/model registry.
+services/reid-service/model/*.pth
+services/reid-service/weights/
+
+# Docker/local runtime files
+docker-compose.override.yml
+.docker/
+
 # Spyder project settings
 .spyderproject
 .spyproject
